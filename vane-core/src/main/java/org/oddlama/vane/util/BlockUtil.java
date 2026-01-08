@@ -345,15 +345,30 @@ public class BlockUtil {
     }
 
     public static String texture_from_skull(final Skull skull) {
-        final var profile = skull.getPlayerProfile();
+        var profile = skull.getProfile();
         if (profile == null) {
             return null;
         }
-
-        for (final var property : profile.getProperties()) {
-            if ("textures".equals(property.getName())) {
-                return property.getValue();
+        try {
+            final var profileFuture = profile.resolve();
+            if (profileFuture == null) {
+                return null;
             }
+
+            final var playerProfile = profileFuture.join();
+            if (playerProfile == null) {
+                return null;
+            }
+
+            for (final var property : playerProfile.getProperties()) {
+                if ("textures".equals(property.getName())) {
+                    return property.getValue();
+                }
+            }
+        } catch (RuntimeException e) {
+            // `join()` may throw a CompletionException or other runtime exceptions.
+            // If resolving the profile fails for any reason, return null.
+            return null;
         }
 
         return null;
